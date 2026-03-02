@@ -1,0 +1,146 @@
+<!doctype html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <link
+            href="https://cdn.jsdelivr.net/npm/daisyui@5"
+            rel="stylesheet"
+            type="text/css"
+        />
+        <script
+            defer
+            src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"
+        ></script>
+        <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    </head>
+    <body class="bg-base-200 min-h-screen">
+        <nav class="navbar bg-base-100 shadow-sm mb-6">
+            <span class="px-4 text-xl font-bold">Conway's Game of Life</span>
+        </nav>
+
+        <div class="flex flex-col items-start gap-6 px-6 pb-6 lg:flex-row lg:max-w-5xl lg:mx-auto">
+            <div class="card bg-base-100 shadow-sm w-full lg:w-72 shrink-0">
+                <div class="card-body gap-4">
+                    <h2 class="card-title">Add Pattern</h2>
+
+                    <form
+                        x-data="{ pattern: 'glider' }"
+                        @submit.prevent="await fetch('/add', { method: 'POST', body: new FormData($el) })"
+                        class="flex flex-col gap-4"
+                    >
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="form-control">
+                                <label class="label" for="x">
+                                    <span class="label-text">X</span>
+                                </label>
+                                <input
+                                    id="x"
+                                    name="x"
+                                    type="number"
+                                    min="0"
+                                    max="127"
+                                    value="64"
+                                    class="input input-bordered w-full"
+                                />
+                            </div>
+                            <div class="form-control">
+                                <label class="label" for="y">
+                                    <span class="label-text">Y</span>
+                                </label>
+                                <input
+                                    id="y"
+                                    name="y"
+                                    type="number"
+                                    min="0"
+                                    max="127"
+                                    value="64"
+                                    class="input input-bordered w-full"
+                                />
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2">
+                            <template
+                                x-for="opt in [
+                                    { value: 'glider',     label: 'Glider',     img: '/img/glider.png' },
+                                    { value: 'rpentomino', label: 'R-Pentomino', img: '/img/r-pentomino.png' },
+                                    { value: 'gosper',     label: 'Gosper',     img: '/img/gosper.png' }
+                                ]"
+                                :key="opt.value"
+                            >
+                                <label
+                                    class="card card-xs cursor-pointer border-2 transition-colors"
+                                    :class="pattern === opt.value ? 'border-primary' : 'border-base-300'"
+                                >
+                                    <input
+                                        type="radio"
+                                        name="pattern"
+                                        :value="opt.value"
+                                        x-model="pattern"
+                                        class="hidden"
+                                    />
+                                    <div class="card-body items-center gap-2 p-2">
+                                        <div class="rounded bg-neutral p-1">
+                                            <img
+                                                :src="opt.img"
+                                                :alt="opt.label"
+                                                class="h-12 w-12"
+                                                style="image-rendering: pixelated"
+                                            />
+                                        </div>
+                                        <span
+                                            class="text-center text-xs font-medium"
+                                            x-text="opt.label"
+                                        ></span>
+                                    </div>
+                                </label>
+                            </template>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-block">
+                            Add
+                        </button>
+                    </form>
+
+                    <div class="divider my-0"></div>
+
+                    <form method="POST" action="/clear">
+                        <button type="submit" class="btn btn-outline btn-error btn-block">
+                            Clear
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div
+                class="card bg-base-100 shadow-sm"
+                x-data="{
+                    advance: false,
+                    image: new Image(),
+                    init() {
+                        this.image.onload = () => { this.$refs.canvas.getContext('2d').drawImage(this.image, 0, 0) };
+                        setInterval(() => { this.image.src = '/grid.png?' + (this.advance ? 'advance=true&' : '') + Date.now() }, 600)
+                    }
+                }"
+            >
+                <div class="card-body">
+                    <div class="flex items-center justify-between">
+                        <h2 class="card-title">Board</h2>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <span class="label-text text-sm">Auto-advance</span>
+                            <input type="checkbox" x-model="advance" class="checkbox checkbox-primary checkbox-sm" />
+                        </label>
+                    </div>
+                    <canvas
+                        x-ref="canvas"
+                        style="width: 512px; height: 512px; image-rendering: pixelated;"
+                        id="grid"
+                        width="128"
+                        height="128"
+                    ></canvas>
+                </div>
+            </div>
+        </div>
+    </body>
+</html>

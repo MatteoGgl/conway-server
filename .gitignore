@@ -1,0 +1,12 @@
+# Binaries
+conway
+*.exe
+
+# Test cache
+*.test
+*.out
+
+# IDE
+.idea/
+.vscode/
+*.swp
