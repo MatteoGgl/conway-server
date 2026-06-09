@@ -116,6 +116,37 @@ func TestClearHandler(t *testing.T) {
 	}
 }
 
+func TestRandomizeHandlerRedirect(t *testing.T) {
+	resetGlobals()
+	gridOps.Append(NewGridOp(0, 0, Glider{}))
+
+	req := httptest.NewRequest(http.MethodPost, "/randomize", nil)
+	w := httptest.NewRecorder()
+	randomizeHandler(w, req)
+
+	res := w.Result()
+	if res.StatusCode != http.StatusSeeOther {
+		t.Errorf("status = %d, want 303", res.StatusCode)
+	}
+	if len(gridOps.Ops) != 0 {
+		t.Errorf("gridOps.Ops len = %d, want 0 after randomize", len(gridOps.Ops))
+	}
+	if countAlive(currentGrid) == 0 {
+		t.Error("randomize produced an empty board")
+	}
+}
+
+func TestRandomizeHandlerWrongMethod(t *testing.T) {
+	resetGlobals()
+	req := httptest.NewRequest(http.MethodGet, "/randomize", nil)
+	w := httptest.NewRecorder()
+	randomizeHandler(w, req)
+
+	if res := w.Result(); res.StatusCode != http.StatusMethodNotAllowed {
+		t.Errorf("status = %d, want 405", res.StatusCode)
+	}
+}
+
 func TestApiHandlerRotation(t *testing.T) {
 	for _, r := range []string{"90", "180", "270"} {
 		resetGlobals()

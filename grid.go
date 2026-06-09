@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 	"image/draw"
+	"math/rand"
 )
 
 type Grid struct {
@@ -128,6 +129,29 @@ func (g *Grid) aliveNeighbours(c int, r int) int {
 	}
 
 	return living
+}
+
+// Randomize fills the grid with random live cells. density is the probability
+// (0..1, clamped) that any given cell is born. Meta state is kept in sync so the
+// board renders immediately.
+func (g *Grid) Randomize(density float64, r *rand.Rand) {
+	if density < 0 {
+		density = 0
+	}
+	if density > 1 {
+		density = 1
+	}
+
+	for c := range g.grid {
+		for row := range g.grid[c] {
+			if r.Float64() < density {
+				g.giveBirth(c, row)
+			} else {
+				g.grid[c][row].State = Dead
+				g.meta.setDead(c, row)
+			}
+		}
+	}
 }
 
 func (g *Grid) ConsumeOps(ops []GridOp) {

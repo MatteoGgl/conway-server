@@ -3,13 +3,17 @@ package main
 import (
 	"image/png"
 	"log"
+	"math/rand"
 	"net/http"
 	"path/filepath"
 	"strconv"
 	"sync"
+	"time"
 
 	"github.com/disintegration/imaging"
 )
+
+const defaultRandomizeDensity = 0.3
 
 var (
 	mu          sync.Mutex
@@ -116,6 +120,34 @@ func clearHandler(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
+func randomizeHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	density := defaultRandomizeDensity
+	if v := r.FormValue("density"); v != "" {
+		d, err := strconv.ParseFloat(v, 64)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		density = d
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+
+	currentGrid = NewGrid(128, 128)
+	currentGrid.Randomize(density, rand.New(rand.NewSource(time.Now().UnixNano())))
+	gridOps = &GridOps{
+		Ops: make([]GridOp, 0),
+	}
+
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
 func main() {
 	currentGrid = NewGrid(128, 128)
 
@@ -126,6 +158,7 @@ func main() {
 	http.HandleFunc("/", indexHandler)
 	http.HandleFunc("/add", addHandler)
 	http.HandleFunc("/clear", clearHandler)
+	http.HandleFunc("/randomize", randomizeHandler)
 
 	log.Println("Starting HTTP server on :8081")
 	if err := http.ListenAndServe(":8081", nil); err != nil {

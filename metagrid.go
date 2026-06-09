@@ -98,6 +98,11 @@ func (g *MetaGrid) giveBirth(c int, r int) {
 	g.grid[c][r].giveBirth()
 }
 
+func (g *MetaGrid) setDead(c int, r int) {
+	g.grid[c][r].State = MetaCellStateDead
+	g.grid[c][r].DeadFor = 0
+}
+
 func (g *MetaGrid) color(c int, r int) color.RGBA {
 	return g.grid[c][r].color()
 }
