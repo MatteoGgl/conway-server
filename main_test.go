@@ -12,6 +12,7 @@ import (
 func resetGlobals() {
 	currentGrid = NewGrid(128, 128)
 	gridOps = &GridOps{Ops: make([]GridOp, 0)}
+	detector.reset()
 }
 
 func TestApiHandlerOK(t *testing.T) {

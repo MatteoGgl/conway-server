@@ -1,11 +1,11 @@
 package main
 
 import (
+	"embed"
 	"image/png"
 	"log"
 	"math/rand"
 	"net/http"
-	"path/filepath"
 	"strconv"
 	"sync"
 	"time"
@@ -15,13 +15,31 @@ import (
 
 const defaultRandomizeDensity = 0.3
 
+//go:embed index.html
+var indexHTML []byte
+
+//go:embed img
+var imgFS embed.FS
+
 var (
 	mu          sync.Mutex
 	currentGrid *Grid
 	gridOps     *GridOps = &GridOps{
 		Ops: make([]GridOp, 0),
 	}
+	detector StaticDetector
 )
+
+// reseed replaces the board with a freshly randomized one and clears pending
+// ops and detector history.
+func reseed(density float64) {
+	currentGrid = NewGrid(128, 128)
+	currentGrid.Randomize(density, rand.New(rand.NewSource(time.Now().UnixNano())))
+	gridOps = &GridOps{
+		Ops: make([]GridOp, 0),
+	}
+	detector.reset()
+}
 
 func apiHandler(w http.ResponseWriter, r *http.Request) {
 	mu.Lock()
@@ -53,11 +71,20 @@ func apiHandler(w http.ResponseWriter, r *http.Request) {
 		currentGrid = currentGrid.Tick()
 		currentGrid.ConsumeOps(gridOps.Ops)
 		gridOps.Ops = gridOps.Ops[:0]
+
+		// A board cycling with period <= 2 (still life or oscillator) is
+		// stuck forever; reseed it. An empty board is left alone so the user
+		// can keep painting on it.
+		fp, empty := currentGrid.scan()
+		if detector.observe(fp, empty) {
+			reseed(defaultRandomizeDensity)
+		}
 	}
 }
 
 func indexHandler(w http.ResponseWriter, r *http.Request) {
-	http.ServeFile(w, r, "index.html")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Write(indexHTML)
 }
 
 func addHandler(w http.ResponseWriter, r *http.Request) {
@@ -116,6 +143,7 @@ func clearHandler(w http.ResponseWriter, r *http.Request) {
 	gridOps = &GridOps{
 		Ops: make([]GridOp, 0),
 	}
+	detector.reset()
 
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
@@ -139,11 +167,7 @@ func randomizeHandler(w http.ResponseWriter, r *http.Request) {
 	mu.Lock()
 	defer mu.Unlock()
 
-	currentGrid = NewGrid(128, 128)
-	currentGrid.Randomize(density, rand.New(rand.NewSource(time.Now().UnixNano())))
-	gridOps = &GridOps{
-		Ops: make([]GridOp, 0),
-	}
+	reseed(density)
 
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
@@ -151,9 +175,7 @@ func randomizeHandler(w http.ResponseWriter, r *http.Request) {
 func main() {
 	currentGrid = NewGrid(128, 128)
 
-	http.HandleFunc("/img/", func(w http.ResponseWriter, r *http.Request) {
-		http.ServeFile(w, r, filepath.Join("img", r.URL.Path[4:]))
-	})
+	http.Handle("/img/", http.FileServer(http.FS(imgFS)))
 	http.HandleFunc("/grid.png", apiHandler)
 	http.HandleFunc("/", indexHandler)
 	http.HandleFunc("/add", addHandler)
