@@ -1,0 +1,23 @@
+# VCS / CI
+.git
+.github
+.gitignore
+
+# build artifacts / binaries
+conway
+*.exe
+*.test
+*.out
+/tmp
+
+# editor / agent
+.idea
+.vscode
+*.swp
+.claude
+
+# docs / docker meta (not needed in build context)
+Dockerfile
+.dockerignore
+CLAUDE.md
+README.md
