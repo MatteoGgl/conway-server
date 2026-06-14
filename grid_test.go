@@ -170,7 +170,7 @@ func TestAliveNeighboursNoPanic(t *testing.T) {
 
 func TestImage(t *testing.T) {
 	g := NewGrid(20, 20)
-	img, err := g.Image()
+	img, err := g.Image(true)
 	if err != nil {
 		t.Fatalf("Image() returned error: %v", err)
 	}

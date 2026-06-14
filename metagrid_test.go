@@ -42,7 +42,7 @@ func TestMetaCellDyingToDead(t *testing.T) {
 
 func TestMetaCellColorAlive(t *testing.T) {
 	mc := MetaCell{State: MetaCellStateAlive}
-	c := mc.color()
+	c := mc.color(true)
 	if c.R != 255 || c.G != 255 || c.B != 255 || c.A != 255 {
 		t.Errorf("Alive color = %v, want (255,255,255,255)", c)
 	}
@@ -50,7 +50,7 @@ func TestMetaCellColorAlive(t *testing.T) {
 
 func TestMetaCellColorDead(t *testing.T) {
 	mc := MetaCell{State: MetaCellStateDead}
-	c := mc.color()
+	c := mc.color(true)
 	if c.R != 0 || c.G != 0 || c.B != 0 || c.A != 255 {
 		t.Errorf("Dead color = %v, want (0,0,0,255)", c)
 	}
@@ -58,8 +58,16 @@ func TestMetaCellColorDead(t *testing.T) {
 
 func TestMetaCellColorDying(t *testing.T) {
 	mc := MetaCell{State: MetaCellStateDying, DeadFor: 0}
-	c := mc.color()
+	c := mc.color(true)
 	if c.R == 0 || c.G != 0 || c.B != 0 {
 		t.Errorf("Dying color = %v, want R>0, G=0, B=0", c)
+	}
+}
+
+func TestMetaCellColorDyingNoTrails(t *testing.T) {
+	mc := MetaCell{State: MetaCellStateDying, DeadFor: 0}
+	c := mc.color(false)
+	if c.R != 0 || c.G != 0 || c.B != 0 || c.A != 255 {
+		t.Errorf("Dying color without trails = %v, want (0,0,0,255)", c)
 	}
 }

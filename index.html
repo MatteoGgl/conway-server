@@ -123,20 +123,27 @@
                 class="card bg-base-100 shadow-sm"
                 x-data="{
                     advance: false,
+                    trails: true,
                     image: new Image(),
                     init() {
                         this.image.onload = () => { this.$refs.canvas.getContext('2d').drawImage(this.image, 0, 0) };
-                        setInterval(() => { this.image.src = '/grid.png?' + (this.advance ? 'advance=true&' : '') + Date.now() }, 600)
+                        setInterval(() => { this.image.src = '/grid.png?' + (this.advance ? 'advance=true&' : '') + (this.trails ? '' : 'trails=false&') + Date.now() }, 600)
                     }
                 }"
             >
                 <div class="card-body">
                     <div class="flex items-center justify-between">
                         <h2 class="card-title">Board</h2>
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <span class="label-text text-sm">Auto-advance</span>
-                            <input type="checkbox" x-model="advance" class="checkbox checkbox-primary checkbox-sm" />
-                        </label>
+                        <div class="flex items-center gap-4">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <span class="label-text text-sm">Trails</span>
+                                <input type="checkbox" x-model="trails" class="checkbox checkbox-primary checkbox-sm" />
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <span class="label-text text-sm">Auto-advance</span>
+                                <input type="checkbox" x-model="advance" class="checkbox checkbox-primary checkbox-sm" />
+                            </label>
+                        </div>
                     </div>
                     <canvas
                         x-ref="canvas"

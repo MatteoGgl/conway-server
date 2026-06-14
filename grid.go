@@ -36,13 +36,13 @@ func NewGrid(cols int, rows int) *Grid {
 	}
 }
 
-func (g *Grid) Image() (image.Image, error) {
+func (g *Grid) Image(trails bool) (image.Image, error) {
 	i := image.NewRGBA(image.Rect(0, 0, g.Cols, g.Rows))
 
 	draw.Draw(i, i.Bounds(), &image.Uniform{color.Black}, image.Point{}, draw.Src)
 	for c, rows := range g.grid {
 		for r := range rows {
-			i.SetRGBA(c, r, g.meta.color(c, r))
+			i.SetRGBA(c, r, g.meta.color(c, r, trails))
 		}
 	}
 

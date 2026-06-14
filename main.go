@@ -45,7 +45,9 @@ func apiHandler(w http.ResponseWriter, r *http.Request) {
 	mu.Lock()
 	defer mu.Unlock()
 
-	i, err := currentGrid.Image()
+	trails := r.URL.Query().Get("trails") != "false"
+
+	i, err := currentGrid.Image(trails)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

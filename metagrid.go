@@ -21,11 +21,17 @@ type MetaCell struct {
 	DeadFor int
 }
 
-func (mc *MetaCell) color() color.RGBA {
+// color renders the cell. When trails is false, dying cells render black
+// (pure Conway) instead of fading red.
+func (mc *MetaCell) color(trails bool) color.RGBA {
 	switch mc.State {
 	case MetaCellStateAlive:
 		return color.RGBA{255, 255, 255, 255}
 	case MetaCellStateDying:
+		if !trails {
+			return color.RGBA{0, 0, 0, 255}
+		}
+
 		alpha := uint8(255 - (255/maxDeadFor)*mc.DeadFor)
 
 		return color.RGBA{alpha, 0, 0, 255}
@@ -103,6 +109,6 @@ func (g *MetaGrid) setDead(c int, r int) {
 	g.grid[c][r].DeadFor = 0
 }
 
-func (g *MetaGrid) color(c int, r int) color.RGBA {
-	return g.grid[c][r].color()
+func (g *MetaGrid) color(c int, r int, trails bool) color.RGBA {
+	return g.grid[c][r].color(trails)
 }
