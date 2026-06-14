@@ -74,7 +74,7 @@ func apiHandler(w http.ResponseWriter, r *http.Request) {
 		currentGrid.ConsumeOps(gridOps.Ops)
 		gridOps.Ops = gridOps.Ops[:0]
 
-		// A board cycling with period <= 2 (still life or oscillator) is
+		// A board whose state recurs has entered a cycle of some period and is
 		// stuck forever; reseed it. An empty board is left alone so the user
 		// can keep painting on it.
 		fp, empty := currentGrid.scan()
@@ -128,6 +128,7 @@ func addHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	gridOps.Append(NewGridOp(x, y, p))
+	detector.reset()
 
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }

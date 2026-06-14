@@ -3,6 +3,8 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 )
 
@@ -87,6 +89,33 @@ func TestDetectorChangingBoardNotStatic(t *testing.T) {
 	}
 }
 
+func TestDetectorLongPeriodOscillator(t *testing.T) {
+	var d StaticDetector
+	// period-5 cycle: 5 distinct states then the first recurs
+	states := []uint64{10, 20, 30, 40, 50}
+	for _, s := range states {
+		if d.observe(s, false) {
+			t.Fatalf("distinct state %d must not be static yet", s)
+		}
+	}
+	if !d.observe(states[0], false) {
+		t.Error("state recurring after 5 generations must be detected static")
+	}
+}
+
+func TestDetectorEmptyNotStoredThenPaintedRepeat(t *testing.T) {
+	var d StaticDetector
+	// empty observations must not pollute history: a later non-empty repeat is
+	// still detected, and an empty fp colliding with a real one is never flagged.
+	d.observe(42, true) // empty board carrying fp 42
+	if d.observe(42, false) {
+		t.Error("first non-empty observation must not be static even if an empty fp matched")
+	}
+	if !d.observe(42, false) {
+		t.Error("genuine non-empty repeat must be detected static")
+	}
+}
+
 func TestDetectorResetClearsHistory(t *testing.T) {
 	var d StaticDetector
 	a := uint64(7)
@@ -134,5 +163,24 @@ func TestApiHandlerEmptyBoardNotReseeded(t *testing.T) {
 
 	if got := countAlive(currentGrid); got != 0 {
 		t.Errorf("empty board must not be reseeded; alive = %d, want 0", got)
+	}
+}
+
+func TestAddHandlerResetsDetector(t *testing.T) {
+	resetGlobals()
+	setAlive(currentGrid, [][2]int{{10, 10}, {10, 11}, {10, 12}})
+	advanceOnce()
+	advanceOnce()
+	if detector.len() == 0 {
+		t.Fatal("precondition: detector should have accumulated history")
+	}
+
+	form := url.Values{"x": {"20"}, "y": {"20"}, "pattern": {"glider"}}
+	req := httptest.NewRequest(http.MethodPost, "/add", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	addHandler(httptest.NewRecorder(), req)
+
+	if detector.len() != 0 {
+		t.Errorf("add must reset detector history; len = %d, want 0", detector.len())
 	}
 }

@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/binary"
 	"hash/fnv"
-	"slices"
 )
 
 // scan walks the grid once, returning a hash of the live-cell configuration and
@@ -38,29 +37,38 @@ func (g *Grid) isEmpty() bool {
 	return empty
 }
 
-// StaticDetector spots a board that has settled into a cycle of period 1 (still
-// life) or period 2 (e.g. a blinker) by comparing each generation's fingerprint
-// against the previous two. An empty board is never considered static so the
-// user can still paint on it manually.
+// StaticDetector spots a board that has settled into a cycle of any period by
+// remembering every fingerprint seen since the last reset. Game of Life is
+// deterministic, so the moment a fingerprint recurs the board is provably stuck
+// in a loop forever (still life, blinker, or longer oscillator alike). An empty
+// board is never considered static so the user can still paint on it manually.
 type StaticDetector struct {
-	recent []uint64 // fingerprints of the previous two generations
+	seen map[uint64]struct{} // every fingerprint observed since the last reset
 }
 
 // observe records the fingerprint of the current generation and reports whether
-// the board is static: its fingerprint matches the generation one or two ticks
-// ago. empty boards always report false.
+// the board is static: a non-empty fingerprint that has been seen before. Empty
+// boards always report false and are not recorded.
 func (d *StaticDetector) observe(fp uint64, empty bool) bool {
-	static := !empty && slices.Contains(d.recent, fp)
-
-	d.recent = append(d.recent, fp)
-	if len(d.recent) > 2 {
-		d.recent = d.recent[len(d.recent)-2:]
+	if empty {
+		return false
+	}
+	if d.seen == nil {
+		d.seen = make(map[uint64]struct{})
 	}
 
-	return static
+	_, repeat := d.seen[fp]
+	d.seen[fp] = struct{}{}
+
+	return repeat
 }
 
 // reset forgets all observed history.
 func (d *StaticDetector) reset() {
-	d.recent = d.recent[:0]
+	clear(d.seen)
+}
+
+// len reports how many distinct fingerprints are currently remembered.
+func (d *StaticDetector) len() int {
+	return len(d.seen)
 }
